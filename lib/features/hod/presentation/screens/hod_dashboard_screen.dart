@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
 class HodDashboardScreen extends ConsumerWidget {
@@ -21,7 +22,24 @@ class HodDashboardScreen extends ConsumerWidget {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: Text('Welcome ${user?.fullName ?? 'HOD'}'),
+        child: Column(
+          children: [
+            Card(
+              child: ListTile(
+                title: Text('Welcome ${user?.fullName ?? 'HOD'}'),
+                subtitle: const Text('Review department requisitions'),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => context.push('/hod/approvals'),
+                child: const Text('Pending Approvals'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

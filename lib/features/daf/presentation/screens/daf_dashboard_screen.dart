@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
 class DafDashboardScreen extends ConsumerWidget {
@@ -21,7 +22,24 @@ class DafDashboardScreen extends ConsumerWidget {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: Text('Welcome ${user?.fullName ?? 'DAF'}'),
+        child: Column(
+          children: [
+            Card(
+              child: ListTile(
+                title: Text('Welcome ${user?.fullName ?? 'DAF'}'),
+                subtitle: const Text('Review finance approvals'),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => context.push('/daf/approvals'),
+                child: const Text('Pending Approvals'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

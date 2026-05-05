@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../shared/widgets/app_card.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 
 class DafDashboardScreen extends ConsumerWidget {
@@ -20,26 +21,42 @@ class DafDashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Card(
-              child: ListTile(
-                title: Text('Welcome ${user?.fullName ?? 'DAF'}'),
-                subtitle: const Text('Review finance approvals'),
-              ),
+        children: [
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Welcome, ${user?.fullName ?? 'DAF'}',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                const Text('Review final payment approvals.'),
+              ],
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => context.push('/daf/approvals'),
-                child: const Text('Pending Approvals'),
-              ),
+          ),
+          const SizedBox(height: 16),
+          AppCard(
+            onTap: () => context.push('/daf/approvals'),
+            child: const Row(
+              children: [
+                Icon(Icons.account_balance_wallet_outlined),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Pending Approvals',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Icon(Icons.chevron_right),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

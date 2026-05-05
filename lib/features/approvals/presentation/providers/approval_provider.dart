@@ -76,11 +76,15 @@ class ApprovalNotifier extends StateNotifier<ApprovalState> {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      final updated = await repository.action(
+      final response = await repository.action(
         id: id,
         type: type,
         comment: comment,
       );
+
+      final updated = response.containsKey('data')
+          ? Map<String, dynamic>.from(response['data'] as Map)
+          : response;
 
       state = state.copyWith(
         isLoading: false,

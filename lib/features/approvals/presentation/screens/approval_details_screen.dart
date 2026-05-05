@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/helpers/requisition_helpers.dart';
+import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/status_badge.dart';
 import '../providers/approval_provider.dart';
 import '../widgets/approval_action_sheet.dart';
 
@@ -22,29 +25,29 @@ class _ApprovalDetailsScreenState extends ConsumerState<ApprovalDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      ref.read(approvalProvider.notifier).loadDetails(widget.requisitionId);
-    });
+    Future.microtask(_refresh);
+  }
+
+  Future<void> _refresh() async {
+    await ref.read(approvalProvider.notifier).loadDetails(widget.requisitionId);
   }
 
   Future<void> _performAction(String type, String comment) async {
-    final ok = await ref
-        .read(approvalProvider.notifier)
-        .performAction(id: widget.requisitionId, type: type, comment: comment);
+    final ok = await ref.read(approvalProvider.notifier).performAction(
+          id: widget.requisitionId,
+          type: type,
+          comment: comment,
+        );
 
     if (!mounted) return;
 
     if (ok) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Action completed: $type')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Action completed: $type')),
+      );
 
-      await ref
-          .read(approvalProvider.notifier)
-          .loadDetails(widget.requisitionId);
-    }
+      await _refresh();
 
-    if (type == 'approve' || type == 'reject' || type == 'return') {
       if (mounted) {
         Navigator.pop(context, true);
       }
@@ -76,7 +79,7 @@ class _ApprovalDetailsScreenState extends ConsumerState<ApprovalDetailsScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(approvalProvider);
 
-    if (state.isLoading) {
+    if (state.isLoading && state.currentRequest == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
@@ -98,9 +101,10 @@ class _ApprovalDetailsScreenState extends ConsumerState<ApprovalDetailsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(req['form_number']?.toString() ?? 'Details')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
             if (state.error != null)
               Padding(
@@ -111,93 +115,92 @@ class _ApprovalDetailsScreenState extends ConsumerState<ApprovalDetailsScreen> {
                 ),
               ),
 
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    _row('Pay To', req['pay_to']),
-                    _row('Status', status),
-                    _row('Amount', req['total_amount']),
-                    _row('Cost Center', req['cost_center_project']),
-                    _row('Date', req['requisition_date']),
-                  ],
-                ),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          req['form_number']?.toString() ?? 'N/A',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                      StatusBadge(status: status),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _row('Pay To', req['pay_to']),
+                  _row('Status', RequisitionHelpers.statusLabel(status)),
+                  _row('Amount', '${req['total_amount']} RWF'),
+                  _row('Cost Center', req['cost_center_project']),
+                  _row('Date', req['requisition_date']),
+                ],
               ),
             ),
 
             const SizedBox(height: 12),
 
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Items',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Items',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final rawItem in items)
+                    Builder(
+                      builder: (_) {
+                        final item = Map<String, dynamic>.from(rawItem as Map);
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(item['description']?.toString() ?? ''),
+                          subtitle: Text(
+                            'Qty: ${item['quantity']} • Unit: ${item['unit_price']}',
+                          ),
+                          trailing: Text('${item['amount']}'),
+                        );
+                      },
                     ),
-                    const SizedBox(height: 8),
-                    for (final rawItem in items)
-                      Builder(
-                        builder: (_) {
-                          final item = Map<String, dynamic>.from(
-                            rawItem as Map,
-                          );
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(item['description']?.toString() ?? ''),
-                            subtitle: Text(
-                              'Qty: ${item['quantity']} • Unit: ${item['unit_price']}',
-                            ),
-                            trailing: Text(item['amount']?.toString() ?? ''),
-                          );
-                        },
-                      ),
-                  ],
-                ),
+                ],
               ),
             ),
 
             const SizedBox(height: 12),
 
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'History',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'History',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final rawHistory in histories)
+                    Builder(
+                      builder: (_) {
+                        final history = Map<String, dynamic>.from(rawHistory as Map);
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            RequisitionHelpers.actionLabel(
+                              history['action']?.toString(),
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${RequisitionHelpers.statusLabel(history['from_status']?.toString())} → ${RequisitionHelpers.statusLabel(history['to_status']?.toString())}\n${history['comment'] ?? ''}',
+                          ),
+                        );
+                      },
                     ),
-                    const SizedBox(height: 8),
-                    for (final rawHistory in histories)
-                      Builder(
-                        builder: (_) {
-                          final history = Map<String, dynamic>.from(
-                            rawHistory as Map,
-                          );
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(history['action']?.toString() ?? ''),
-                            subtitle: Text(
-                              '${history['from_status'] ?? '-'} → ${history['to_status'] ?? '-'}',
-                            ),
-                            trailing: Text(
-                              history['comment']?.toString() ?? '',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          );
-                        },
-                      ),
-                  ],
-                ),
+                ],
               ),
             ),
 
@@ -209,7 +212,9 @@ class _ApprovalDetailsScreenState extends ConsumerState<ApprovalDetailsScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () => _showActionSheet('approve'),
+                      onPressed: state.isLoading
+                          ? null
+                          : () => _showActionSheet('approve'),
                       child: const Text('Approve'),
                     ),
                   ),
@@ -217,7 +222,9 @@ class _ApprovalDetailsScreenState extends ConsumerState<ApprovalDetailsScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
-                      onPressed: () => _showActionSheet('return'),
+                      onPressed: state.isLoading
+                          ? null
+                          : () => _showActionSheet('return'),
                       child: const Text('Return for Modification'),
                     ),
                   ),
@@ -225,7 +232,9 @@ class _ApprovalDetailsScreenState extends ConsumerState<ApprovalDetailsScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(
-                      onPressed: () => _showActionSheet('reject'),
+                      onPressed: state.isLoading
+                          ? null
+                          : () => _showActionSheet('reject'),
                       child: const Text('Reject'),
                     ),
                   ),
@@ -244,10 +253,10 @@ class _ApprovalDetailsScreenState extends ConsumerState<ApprovalDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 120,
+            width: 110,
             child: Text(
               '$label:',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
           Expanded(child: Text(value?.toString() ?? '-')),

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../providers/staff_requisition_provider.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../shared/helpers/requisition_helpers.dart';
+import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/status_badge.dart';
+import '../providers/staff_requisition_provider.dart';
 
 class RequestDetailsScreen extends ConsumerStatefulWidget {
   final int requisitionId;
@@ -24,11 +27,17 @@ class _RequestDetailsScreenState extends ConsumerState<RequestDetailsScreen> {
     });
   }
 
+  Future<void> _refresh() async {
+    await ref
+        .read(staffRequisitionProvider.notifier)
+        .loadDetails(widget.requisitionId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(staffRequisitionProvider);
 
-    if (state.isLoading) {
+    if (state.isLoading && state.currentRequisition == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
@@ -40,100 +49,163 @@ class _RequestDetailsScreenState extends ConsumerState<RequestDetailsScreen> {
     }
 
     final items = (req['items'] as List?) ?? [];
+    final histories = (req['status_histories'] as List?) ?? [];
     final status = req['status']?.toString() ?? '';
 
     return Scaffold(
       appBar: AppBar(title: Text(req['form_number']?.toString() ?? 'Details')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            Card(
-              child: ListTile(
-                title: Text(req['pay_to']?.toString() ?? ''),
-                subtitle: Text('Status: $status'),
-                trailing: Text(req['total_amount']?.toString() ?? '0'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Items',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    for (final item in items)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(item['description']?.toString() ?? ''),
-                        subtitle: Text(
-                          'Qty: ${item['quantity']} • Unit: ${item['unit_price']}',
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          req['form_number']?.toString() ?? 'N/A',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
                         ),
-                        trailing: Text(item['amount']?.toString() ?? ''),
                       ),
-                  ],
-                ),
+                      StatusBadge(status: status),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _row('Pay To', req['pay_to']),
+                  _row('Cost Center', req['cost_center_project']),
+                  _row('Amount', '${req['total_amount']} RWF'),
+                  _row('Status', RequisitionHelpers.statusLabel(status)),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            if (status == 'returned_for_modification')
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () async {
-                    final updated = await context.push<bool>(
-                      '/staff/request/${widget.requisitionId}/edit',
-                    );
 
-                    if (updated == true) {
-                      await ref
-                          .read(staffRequisitionProvider.notifier)
-                          .loadDetails(widget.requisitionId);
-                    }
-                  },
-                  child: const Text('Edit Returned Request'),
-                ),
+            const SizedBox(height: 12),
+
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Items',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final rawItem in items)
+                    Builder(
+                      builder: (_) {
+                        final item = Map<String, dynamic>.from(rawItem as Map);
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(item['description']?.toString() ?? ''),
+                          subtitle: Text(
+                            'Qty: ${item['quantity']} • Unit: ${item['unit_price']}',
+                          ),
+                          trailing: Text('${item['amount']}'),
+                        );
+                      },
+                    ),
+                ],
               ),
-            if (status == 'pending_hod' ||
-                status == 'returned_for_modification')
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: state.isLoading
-                      ? null
-                      : () async {
-                          final ok = await ref
-                              .read(staffRequisitionProvider.notifier)
-                              .submit(widget.requisitionId);
+            ),
 
-                          if (!mounted) return;
+            const SizedBox(height: 12),
 
-                          if (ok) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Requisition submitted'),
-                              ),
-                            );
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Workflow History',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final rawHistory in histories)
+                    Builder(
+                      builder: (_) {
+                        final history = Map<String, dynamic>.from(rawHistory as Map);
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            RequisitionHelpers.actionLabel(
+                              history['action']?.toString(),
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${RequisitionHelpers.statusLabel(history['from_status']?.toString())} → ${RequisitionHelpers.statusLabel(history['to_status']?.toString())}\n${history['comment'] ?? ''}',
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
 
-                            await ref
-                                .read(staffRequisitionProvider.notifier)
-                                .loadDetails(widget.requisitionId);
-                          }
-                        },
-                  child: state.isLoading
-                      ? const CircularProgressIndicator()
-                      : const Text('Submit / Resubmit'),
-                ),
+            const SizedBox(height: 16),
+
+            if (status == 'returned_for_modification')
+              OutlinedButton(
+                onPressed: () async {
+                  final updated = await context.push<bool>(
+                    '/staff/request/${widget.requisitionId}/edit',
+                  );
+
+                  if (updated == true) {
+                    await _refresh();
+                  }
+                },
+                child: const Text('Edit Returned Request'),
+              ),
+
+            if (status == 'pending_hod' || status == 'returned_for_modification')
+              ElevatedButton(
+                onPressed: state.isLoading
+                    ? null
+                    : () async {
+                        final ok = await ref
+                            .read(staffRequisitionProvider.notifier)
+                            .submit(widget.requisitionId);
+
+                        if (!mounted) return;
+
+                        if (ok) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Requisition submitted')),
+                          );
+                          await _refresh();
+                        }
+                      },
+                child: state.isLoading
+                    ? const CircularProgressIndicator()
+                    : const Text('Submit / Resubmit'),
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _row(String label, dynamic value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              '$label:',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(child: Text(value?.toString() ?? '-')),
+        ],
       ),
     );
   }

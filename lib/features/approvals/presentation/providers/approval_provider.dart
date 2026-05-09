@@ -69,10 +69,11 @@ class ApprovalNotifier extends StateNotifier<ApprovalState> {
   }
 
   Future<bool> performAction({
-    required int id,
-    required String type,
-    String? comment,
-  }) async {
+  required int id,
+  required String type,
+  required String role,
+  String? comment,
+}) async {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
@@ -86,10 +87,14 @@ class ApprovalNotifier extends StateNotifier<ApprovalState> {
           ? Map<String, dynamic>.from(response['data'] as Map)
           : response;
 
-      state = state.copyWith(
-        isLoading: false,
-        currentRequest: updated,
-      );
+      state = state.copyWith(isLoading: false, currentRequest: updated);
+
+      // Reload the requests list to update stats
+      if (role == 'hod') {
+  await loadHodRequests();
+} else {
+  await loadDafRequests();
+}
 
       return true;
     } catch (e) {
@@ -99,7 +104,8 @@ class ApprovalNotifier extends StateNotifier<ApprovalState> {
   }
 }
 
-final approvalProvider =
-    StateNotifierProvider<ApprovalNotifier, ApprovalState>((ref) {
-  return ApprovalNotifier(ref.read(approvalRepositoryProvider));
-});
+final approvalProvider = StateNotifierProvider<ApprovalNotifier, ApprovalState>(
+  (ref) {
+    return ApprovalNotifier(ref.read(approvalRepositoryProvider));
+  },
+);

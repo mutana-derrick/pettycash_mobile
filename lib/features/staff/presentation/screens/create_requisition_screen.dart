@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../shared/widgets/app_card.dart';
+import 'package:pettycash_mobile/core/theme/app_colors.dart';
+import 'package:pettycash_mobile/core/theme/app_spacing.dart';
+import 'package:pettycash_mobile/core/theme/app_text_styles.dart';
+import 'package:pettycash_mobile/shared/widgets/app_card.dart';
+import 'package:pettycash_mobile/shared/widgets/app_widgets.dart';
 import '../providers/staff_requisition_provider.dart';
 import '../widgets/item_input_card.dart';
 
@@ -62,7 +66,8 @@ class _CreateRequisitionScreenState
       items.add({
         'description': _descriptionControllers[i].text.trim(),
         'quantity': double.tryParse(_quantityControllers[i].text.trim()) ?? 0,
-        'unit_price': double.tryParse(_unitPriceControllers[i].text.trim()) ?? 0,
+        'unit_price':
+            double.tryParse(_unitPriceControllers[i].text.trim()) ?? 0,
       });
     }
 
@@ -117,23 +122,43 @@ class _CreateRequisitionScreenState
     final state = ref.watch(staffRequisitionProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Requisition')),
+      backgroundColor: AppColors.pageBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.neutral0,
+        elevation: 0,
+        title: Text('Create Requisition', style: AppTextStyles.headingMedium),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.pagePadding,
+          AppSpacing.pageTop,
+          AppSpacing.pagePadding,
+          AppSpacing.x12,
+        ),
         children: [
           _stepHeader(),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.x4),
           if (_step == 0) _basicInfoStep(),
           if (_step == 1) _itemsStep(),
           if (_step == 2) _reviewStep(),
           if (state.error != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              state.error!,
-              style: const TextStyle(color: Colors.red),
+            const SizedBox(height: AppSpacing.x3),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.x3),
+              decoration: BoxDecoration(
+                color: AppColors.dangerBg,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.dangerBorder),
+              ),
+              child: Text(
+                state.error!,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.dangerText,
+                ),
+              ),
             ),
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.x8),
           _actions(state.isLoading),
         ],
       ),
@@ -150,19 +175,23 @@ class _CreateRequisitionScreenState
 
         return Expanded(
           child: Container(
-            margin: EdgeInsets.only(right: index == labels.length - 1 ? 0 : 8),
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            margin: EdgeInsets.only(
+              right: index == labels.length - 1 ? 0 : AppSpacing.x2,
+            ),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.x3),
             decoration: BoxDecoration(
               color: active || completed
-                  ? const Color(0xFF1F2937)
-                  : const Color(0xFFE5E7EB),
-              borderRadius: BorderRadius.circular(999),
+                  ? AppColors.brand500
+                  : AppColors.neutral200,
+              borderRadius: BorderRadius.circular(AppRadius.full),
             ),
             child: Center(
               child: Text(
                 labels[index],
-                style: TextStyle(
-                  color: active || completed ? Colors.white : Colors.black54,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: active || completed
+                      ? AppColors.neutral0
+                      : AppColors.neutral600,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -174,37 +203,17 @@ class _CreateRequisitionScreenState
   }
 
   Widget _basicInfoStep() {
-    return AppCard(
+    return SectionCard(
+      title: 'Basic Information',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Basic Information',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _dateController,
-            decoration: const InputDecoration(
-              labelText: 'Requisition Date',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _payToController,
-            decoration: const InputDecoration(
-              labelText: 'Pay To',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
+          AppTextField(controller: _dateController, label: 'Requisition Date'),
+          const SizedBox(height: AppSpacing.x3),
+          AppTextField(controller: _payToController, label: 'Pay To'),
+          const SizedBox(height: AppSpacing.x3),
+          AppTextField(
             controller: _costCenterController,
-            decoration: const InputDecoration(
-              labelText: 'Cost Center / Project',
-              border: OutlineInputBorder(),
-            ),
+            label: 'Cost Center / Project',
           ),
         ],
       ),
@@ -214,31 +223,42 @@ class _CreateRequisitionScreenState
   Widget _itemsStep() {
     return Column(
       children: [
-        AppCard(
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.x3),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.divider),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            color: AppColors.neutral0,
+          ),
           child: Row(
             children: [
-              const Expanded(
-                child: Text(
-                  'Expense Items',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                ),
+              Expanded(
+                child: Text('Expense Items', style: AppTextStyles.headingSmall),
               ),
-              ElevatedButton.icon(
-                onPressed: _addItem,
-                icon: const Icon(Icons.add),
-                label: const Text('Add'),
+              const SizedBox(width: AppSpacing.x2),
+              SizedBox(
+                width: 120,
+                height: 44,
+                child: ElevatedButton.icon(
+                  onPressed: _addItem,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add'),
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.x3),
         for (int i = 0; i < _descriptionControllers.length; i++)
-          ItemInputCard(
-            index: i,
-            descriptionController: _descriptionControllers[i],
-            quantityController: _quantityControllers[i],
-            unitPriceController: _unitPriceControllers[i],
-            onRemove: () => _removeItem(i),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.itemGap),
+            child: ItemInputCard(
+              index: i,
+              descriptionController: _descriptionControllers[i],
+              quantityController: _quantityControllers[i],
+              unitPriceController: _unitPriceControllers[i],
+              onRemove: () => _removeItem(i),
+            ),
           ),
       ],
     );
@@ -249,43 +269,97 @@ class _CreateRequisitionScreenState
 
     return Column(
       children: [
-        AppCard(
+        SectionCard(
+          title: 'Review Request',
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Review Request',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              InfoRow(label: 'Date', value: _dateController.text),
+              InfoRow(label: 'Pay To', value: _payToController.text),
+              InfoRow(label: 'Cost Center', value: _costCenterController.text),
+              const SizedBox(height: AppSpacing.x2),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.x3),
+                decoration: BoxDecoration(
+                  color: AppColors.brand100,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Total Amount:',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      'RWF ${_total().toStringAsFixed(2)}',
+                      style: AppTextStyles.headingSmall.copyWith(
+                        color: AppColors.brand700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
-              _row('Date', _dateController.text),
-              _row('Pay To', _payToController.text),
-              _row('Cost Center', _costCenterController.text),
-              _row('Total', '${_total().toStringAsFixed(2)} RWF'),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        AppCard(
+        const SizedBox(height: AppSpacing.x3),
+        SectionCard(
+          title: 'Items',
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Items',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              for (final item in items)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(item['description'].toString()),
-                  subtitle: Text(
-                    'Qty: ${item['quantity']} • Unit: ${item['unit_price']}',
+              if (items.isEmpty)
+                Text(
+                  'No items added',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.neutral500,
                   ),
-                  trailing: Text(
-                    '${((item['quantity'] as double) * (item['unit_price'] as double)).toStringAsFixed(2)}',
-                  ),
-                ),
+                )
+              else
+                ...items.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final item = entry.value;
+                  return Column(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item['description'].toString(),
+                                  style: AppTextStyles.bodyMedium,
+                                ),
+                                Text(
+                                  'Qty: ${item['quantity']} • Unit: RWF ${item['unit_price']}',
+                                  style: AppTextStyles.bodySmall.copyWith(
+                                    color: AppColors.neutral500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            'RWF ${((item['quantity'] as double) * (item['unit_price'] as double)).toStringAsFixed(2)}',
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (index < items.length - 1)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            vertical: AppSpacing.x2,
+                          ),
+                          child: Divider(height: 1),
+                        ),
+                    ],
+                  );
+                }).toList(),
             ],
           ),
         ),
@@ -298,22 +372,21 @@ class _CreateRequisitionScreenState
       children: [
         if (_step > 0)
           Expanded(
-            child: OutlinedButton(
+            child: SecondaryButton(
               onPressed: isLoading
                   ? null
                   : () {
                       setState(() => _step--);
                     },
-              child: const Text('Back'),
+              label: 'Back',
             ),
           ),
-        if (_step > 0) const SizedBox(width: 12),
+        if (_step > 0) const SizedBox(width: AppSpacing.x3),
         Expanded(
-          child: ElevatedButton(
+          child: PrimaryButton(
             onPressed: isLoading ? null : _nextOrCreate,
-            child: isLoading
-                ? const CircularProgressIndicator()
-                : Text(_step == 2 ? 'Create' : 'Next'),
+            isLoading: isLoading,
+            label: _step == 2 ? 'Create' : 'Next',
           ),
         ),
       ],
@@ -341,7 +414,9 @@ class _CreateRequisitionScreenState
       return;
     }
 
-    final id = await ref.read(staffRequisitionProvider.notifier).createRequisition(
+    final id = await ref
+        .read(staffRequisitionProvider.notifier)
+        .createRequisition(
           requisitionDate: _dateController.text.trim(),
           payTo: _payToController.text.trim(),
           costCenterProject: _costCenterController.text.trim(),
@@ -356,27 +431,9 @@ class _CreateRequisitionScreenState
     }
   }
 
-  Widget _row(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              '$label:',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
-      ),
-    );
-  }
-
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }
